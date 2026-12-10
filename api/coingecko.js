@@ -6,6 +6,7 @@
 // that key. The key is never sent to the browser and never appears in
 // any response — the client only ever sees CoinGecko's own JSON.
 //
+// Call it as: GET /api/coingecko?path=/search&query=BONK
 // Only the endpoints the LongTail Lens app actually uses are allowed;
 // anything else (or any non-GET request) is rejected. This is NOT an
 // open proxy.
@@ -37,8 +38,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  const parts = req.query?.path;
-  const path = '/' + (Array.isArray(parts) ? parts.join('/') : String(parts || ''));
+  const path = String(req.query?.path || '');
   if (!ALLOW.some((re) => re.test(path))) {
     res.status(404).json({ error: 'unknown CoinGecko path' });
     return;
