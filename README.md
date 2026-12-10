@@ -117,7 +117,7 @@ and instructed not to invent numbers — and the memo is complete without it.
 | | |
 | --- | --- |
 | ![BONK memo — top](screenshots/shot-bonk-top.png) | ![BONK memo — breakdown](screenshots/shot-bonk-breakdown.png) |
-| ![SOL memo](screenshots/shot-sol-top.png) | ![CLI memo](screenshots/shot-cli.png) |
+| ![SOL memo](screenshots/shot-sol-top.png) | ![Mobile view](screenshots/shot-mobile.png) |
 
 Screenshots are real runs against live data (10 Dec 2026): BONK scored
 73/100 (Worth a closer look), SOL 80–85/100.
@@ -143,6 +143,19 @@ docs/demo-script.md  Shot list + script for the ≤3-minute demo video
   is heavily rate-limited on `api.mainnet-beta.solana.com` from some networks;
   when it fails the holder check scores neutral and the memo says so. The
   Analyst key does not fix this — it is an RPC limit, not a CoinGecko one.
+- **Browsers are second-class citizens on public Solana RPC.** Verified
+  10 Dec 2026: `api.mainnet-beta.solana.com` answers `403 Access forbidden`
+  to every method when the request carries an `Origin` header (i.e. from any
+  web page, including this demo on GitHub Pages); `solana.drpc.org` answers
+  `400 chain is not available on free plan`; `solana-rpc.publicnode.com`
+  serves `getAccountInfo` (mint/freeze authorities) but blocks
+  `getTokenSupply` and `getTokenLargestAccounts` on its free tier. So in the
+  browser the Solana checks that survive are the authority checks, while
+  supply/holder reads come from the CLI/server path (same engine, Node
+  fetch, no `Origin` header) — and the memo always labels which source
+  supplied each figure. A free Helius/Alchemy RPC key (paste it in the
+  UI's key panel or `.env`) restores the full onchain picture in the
+  browser.
 - **CoinGecko onchain endpoints need the Analyst key for most tokens** on
   the public tier (verified 10 Dec 2026). Without it the agent uses
   DexScreener as a labelled fallback for price/liquidity.

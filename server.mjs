@@ -32,10 +32,11 @@ const server = createServer(async (req, res) => {
     req.on('data', (c) => { body += c; if (body.length > 1e6) req.destroy(); });
     req.on('end', async () => {
       try {
-        const { input, coingeckoApiKey, geminiApiKey } = JSON.parse(body || '{}');
+        const { input, coingeckoApiKey, geminiApiKey, solanaRpcUrl } = JSON.parse(body || '{}');
         const report = await analyzeToken(input, {
           coingeckoApiKey: coingeckoApiKey || process.env.COINGECKO_API_KEY || '',
           geminiApiKey: geminiApiKey || process.env.GEMINI_API_KEY || '',
+          solanaRpcUrl: solanaRpcUrl || process.env.SOLANA_RPC_URL || '',
         });
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(report));

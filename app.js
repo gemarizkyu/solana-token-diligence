@@ -22,10 +22,13 @@ const PHASES = ['Resolving token…', 'Fetching CoinGecko data…', 'Reading Sol
 // API they belong to).
 const cgKeyInput = $('cgkey');
 const gemKeyInput = $('gemkey');
+const rpcUrlInput = $('rpcurl');
 cgKeyInput.value = localStorage.getItem('ltl-cg-key') || '';
 gemKeyInput.value = localStorage.getItem('ltl-gemini-key') || '';
+rpcUrlInput.value = localStorage.getItem('ltl-rpc-url') || '';
 cgKeyInput.addEventListener('change', () => localStorage.setItem('ltl-cg-key', cgKeyInput.value.trim()));
 gemKeyInput.addEventListener('change', () => localStorage.setItem('ltl-gemini-key', gemKeyInput.value.trim()));
+rpcUrlInput.addEventListener('change', () => localStorage.setItem('ltl-rpc-url', rpcUrlInput.value.trim()));
 
 document.querySelectorAll('.chips button[data-q]').forEach((b) => {
   b.addEventListener('click', () => { qInput.value = b.dataset.q; run(); });
@@ -64,6 +67,7 @@ async function run() {
     currentReport = await analyzeToken(q, {
       coingeckoApiKey: cgKeyInput.value.trim(),
       geminiApiKey: gemKeyInput.value.trim(),
+      solanaRpcUrl: rpcUrlInput.value.trim(),
     });
     clearInterval(phaseTimer);
     stepsEl.querySelectorAll('li').forEach((li) => li.classList.add('done'));
@@ -102,7 +106,7 @@ function render(r) {
   const v = $('verdictLabel');
   v.textContent = `${s.verdict.emoji} ${s.verdict.label}`;
   v.className = `verdict ${s.verdict.color}`;
-  $('generatedAt').textContent = `Generated ${new Date(r.generatedAt).toLocaleString()} · ${esc(r.resolvedVia)}`;
+  $('generatedAt').textContent = `Generated ${new Date(r.generatedAt).toLocaleString()} · ${r.resolvedVia}`;
   $('linkCg').href = t.links.coingecko;
   $('linkSolscan').href = t.links.solscan;
   $('linkDex').href = t.links.dexscreener;
@@ -200,14 +204,15 @@ function render(r) {
 }
 
 function drawChart(svg, points) {
+  // points: [{ t, p }] (report shape — objects, not [ts, price] pairs).
   const W = 600, H = 160, PAD = 8;
   const vals = points.map((p) => p.p);
   const min = Math.min(...vals);
   const max = Math.max(...vals);
   const span = max - min || 1;
-  const xy = points.map(([ts, p], i) => {
+  const xy = points.map((pt, i) => {
     const x = PAD + (i / (points.length - 1)) * (W - PAD * 2);
-    const y = H - PAD - ((p - min) / span) * (H - PAD * 2);
+    const y = H - PAD - ((pt.p - min) / span) * (H - PAD * 2);
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   }).join(' ');
   const up = vals[vals.length - 1] >= vals[0];

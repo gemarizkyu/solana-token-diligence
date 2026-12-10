@@ -1,4 +1,4 @@
-// CLI: node cli.mjs <mint-or-symbol> [--json] [--key COINGECKO_KEY] [--gemini KEY]
+// CLI: node cli.mjs <mint-or-symbol> [--json] [--key COINGECKO_KEY] [--gemini KEY] [--rpc SOLANA_RPC_URL]
 // Prints the due-diligence memo as Markdown (or raw JSON with --json).
 // No keys are required: the public CoinGecko tier + public Solana RPC
 // are enough for a complete memo. Keys only unlock extra depth.
@@ -21,10 +21,11 @@ const input = args.find((a) => !a.startsWith('--'));
 const json = args.includes('--json');
 const keyIdx = args.indexOf('--key');
 const gemIdx = args.indexOf('--gemini');
+const rpcIdx = args.indexOf('--rpc');
 const env = loadEnv();
 
 if (!input) {
-  console.error('Usage: node cli.mjs <solana-mint-or-ticker> [--json] [--key COINGECKO_KEY] [--gemini GEMINI_KEY]');
+  console.error('Usage: node cli.mjs <solana-mint-or-ticker> [--json] [--key COINGECKO_KEY] [--gemini GEMINI_KEY] [--rpc SOLANA_RPC_URL]');
   console.error('Examples: node cli.mjs BONK   |   node cli.mjs So11111111111111111111111111111111111111112');
   process.exit(2);
 }
@@ -34,6 +35,7 @@ try {
   const report = await analyzeToken(input, {
     coingeckoApiKey: keyIdx >= 0 ? args[keyIdx + 1] : env.COINGECKO_API_KEY || '',
     geminiApiKey: gemIdx >= 0 ? args[gemIdx + 1] : env.GEMINI_API_KEY || '',
+    solanaRpcUrl: rpcIdx >= 0 ? args[rpcIdx + 1] : env.SOLANA_RPC_URL || '',
   });
   if (json) {
     console.log(JSON.stringify(report, null, 2));
