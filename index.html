@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LongTail Lens — Solana Token Due-Diligence Agent</title>
+<meta name="description" content="Paste a Solana mint address or ticker. LongTail Lens gathers live CoinGecko market data and Solana onchain data, then writes a sourced due-diligence memo with a 0–100 score.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <span class="logo">🔎</span>
+      <div>
+        <h1>LongTail Lens</h1>
+        <p class="tag">Solana token due-diligence agent — every number traceable to live data</p>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge">CoinGecko API</span>
+      <span class="badge">Solana</span>
+      <span class="badge">Read-only · no trading</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card input-card">
+    <label for="q">Token mint address or ticker</label>
+    <div class="row">
+      <input id="q" type="text" placeholder="e.g. BONK or DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" autocomplete="off" spellcheck="false">
+      <button id="go" type="button">Analyze →</button>
+    </div>
+    <div class="chips">
+      <span>Try:</span>
+      <button type="button" data-q="SOL">SOL</button>
+      <button type="button" data-q="USDC">USDC</button>
+      <button type="button" data-q="BONK">BONK</button>
+      <button type="button" data-q="JUP">JUP</button>
+      <button type="button" data-q="RAY">RAY</button>
+    </div>
+    <details class="keys">
+      <summary>Optional API keys (stored only in your browser)</summary>
+      <div class="key-grid">
+        <label>CoinGecko API key <span class="hint">— unlocks pool detail &amp; OHLCV (Analyst plan)</span>
+          <input id="cgkey" type="password" placeholder="CG-... (optional)" autocomplete="off">
+        </label>
+        <label>Gemini API key <span class="hint">— adds a short grounded “analyst take” (free tier)</span>
+          <input id="gemkey" type="password" placeholder="AIza... (optional)" autocomplete="off">
+        </label>
+      </div>
+      <p class="hint">Keys are kept in localStorage and sent only to api.coingecko.com / pro-api.coingecko.com and generativelanguage.googleapis.com. The memo is complete without them.</p>
+    </details>
+    <p id="err" class="err" hidden></p>
+  </section>
+
+  <section id="progress" class="card" hidden>
+    <h2>Analyzing…</h2>
+    <ol id="steps" class="steps"></ol>
+    <p class="hint">Live calls to CoinGecko and Solana RPC — usually 10–20 seconds.</p>
+  </section>
+
+  <section id="result" hidden>
+    <div class="card verdict-card">
+      <div class="dial-wrap">
+        <svg class="dial" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Due-diligence score">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="#22304a" stroke-width="10"/>
+          <circle id="dialArc" cx="60" cy="60" r="52" fill="none" stroke="#22c55e" stroke-width="10"
+                  stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" transform="rotate(-90 60 60)"/>
+          <text id="dialScore" x="60" y="58" text-anchor="middle" class="dial-num">–</text>
+          <text x="60" y="76" text-anchor="middle" class="dial-sub">/ 100</text>
+        </svg>
+      </div>
+      <div class="verdict-main">
+        <div class="token-line">
+          <img id="tokenImg" alt="" hidden>
+          <h2 id="tokenName">—</h2>
+          <span id="tokenSymbol" class="symbol"></span>
+        </div>
+        <p id="verdictLabel" class="verdict"></p>
+        <p id="generatedAt" class="hint"></p>
+        <div class="links">
+          <a id="linkCg" href="#" target="_blank" rel="noopener">CoinGecko ↗</a>
+          <a id="linkSolscan" href="#" target="_blank" rel="noopener">Solscan ↗</a>
+          <a id="linkDex" href="#" target="_blank" rel="noopener">DexScreener ↗</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card metric"><span class="m-label">Price</span><span id="mPrice" class="m-val">—</span><span id="mPriceSrc" class="m-src"></span></div>
+      <div class="card metric"><span class="m-label">Market cap</span><span id="mCap" class="m-val">—</span></div>
+      <div class="card metric"><span class="m-label">24h volume</span><span id="mVol" class="m-val">—</span></div>
+      <div class="card metric"><span class="m-label">FDV</span><span id="mFdv" class="m-val">—</span></div>
+      <div class="card metric"><span class="m-label">24h change</span><span id="mCh24" class="m-val">—</span></div>
+      <div class="card metric"><span class="m-label">7d change</span><span id="mCh7" class="m-val">—</span></div>
+    </div>
+
+    <div id="chartCard" class="card" hidden>
+      <h3>Price — last 7 days <span class="hint">(CoinGecko)</span></h3>
+      <svg id="chart" viewBox="0 0 600 160" width="100%" height="160" preserveAspectRatio="none"></svg>
+    </div>
+
+    <div class="card">
+      <h3>Score breakdown</h3>
+      <div id="checks"></div>
+    </div>
+
+    <div id="flagsCard" class="card flags" hidden>
+      <h3>🚩 Red flags</h3>
+      <ul id="flags"></ul>
+    </div>
+
+    <div id="aiCard" class="card" hidden>
+      <h3>Analyst take <span class="hint">(Gemini, grounded on the facts above)</span></h3>
+      <p id="aiTake"></p>
+    </div>
+
+    <div class="card">
+      <h3>Top holders <span class="hint">(Solana RPC)</span></h3>
+      <p id="holdersNote" class="hint"></p>
+      <div id="holders"></div>
+    </div>
+
+    <div class="card">
+      <h3>Top pools <span id="poolsSrc" class="hint"></span></h3>
+      <table id="poolsTable">
+        <thead><tr><th>DEX / pair</th><th>Liquidity</th><th>24h vol</th><th>24h</th><th></th></tr></thead>
+        <tbody id="poolsBody"></tbody>
+      </table>
+    </div>
+
+    <div id="compCard" class="card" hidden>
+      <h3>Same-category comparables <span id="compCat" class="hint"></span></h3>
+      <table>
+        <thead><tr><th>#</th><th>Token</th><th>Price</th><th>Market cap</th><th>24h</th></tr></thead>
+        <tbody id="compBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Sources &amp; data tier</h3>
+      <ul id="sources" class="sources"></ul>
+      <div class="actions">
+        <button id="copyMemo" type="button">Copy memo as Markdown</button>
+        <button id="dlJson" type="button">Download JSON</button>
+      </div>
+      <p class="hint">Not financial advice. All figures are live data read at generation time; verify before acting. Market data by CoinGecko.</p>
+    </div>
+  </section>
+
+  <footer>
+    <p>LongTail Lens — built for the CoinGecko × Superteam “Long Tail” hackathon, AI Agents track (1–15 Dec 2026). Read-only: it never trades, signs, or moves funds.</p>
+    <p><a href="https://github.com/gemarizkyu/solana-token-diligence" target="_blank" rel="noopener">GitHub repo</a> · <a href="https://superteam.fun/earn/listing/long-tail-ai-agents-with-coingecko-data/" target="_blank" rel="noopener">Bounty listing</a></p>
+  </footer>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
