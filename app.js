@@ -102,6 +102,7 @@ function render(r) {
   $('tokenName').textContent = t.name || 'Unknown token';
   $('tokenSymbol').textContent = t.symbol ? `(${t.symbol})` : '';
   const img = $('tokenImg');
+  img.onerror = () => { img.hidden = true; };
   if (t.image) { img.src = t.image; img.hidden = false; } else img.hidden = true;
   const v = $('verdictLabel');
   v.textContent = `${s.verdict.emoji} ${s.verdict.label}`;
