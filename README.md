@@ -2,6 +2,12 @@
 
 > **Built for the CoinGecko × Superteam “Long Tail” hackathon — AI Agents track (1–15 Dec 2026).**
 > Live demo: https://gemarizkyu.github.io/solana-token-diligence/
+>
+> The demo is also deployed on Vercel, where a server-side proxy
+> (`api/coingecko/[...path].js`) forwards allowlisted CoinGecko endpoints
+> to the Analyst API with the key held as a server environment variable —
+> so the live demo shows full pool data without any key in the browser.
+> The GitHub Pages demo calls the public CoinGecko API directly.
 
 Paste a Solana mint address or a ticker (e.g. `BONK`). LongTail Lens gathers
 **live CoinGecko market data** and **Solana onchain data**, then writes a

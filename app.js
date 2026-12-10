@@ -2,6 +2,10 @@
 // Runs the same engine as the CLI (lib/analyze.mjs) directly in the
 // browser: CoinGecko + DexScreener + Solana RPC all allow CORS, so the
 // demo needs no backend. Optional keys live only in localStorage.
+// On the Vercel deployment the CoinGecko Analyst key lives server-side
+// behind the same-origin /api/coingecko proxy, so the live demo gets
+// full pool data without any key in the browser. On GitHub Pages the
+// demo calls the public CoinGecko API directly (same behaviour as before).
 
 import { analyzeToken, memoMarkdown } from './lib/analyze.mjs';
 import { fmtUsd, fmtPct } from './lib/coingecko.mjs';
@@ -64,8 +68,17 @@ async function run() {
   tick();
   phaseTimer = setInterval(tick, 4000);
   try {
+    // A personal CoinGecko key (localStorage) takes precedence. Otherwise,
+    // on the Vercel deployment use the server-side proxy (same origin);
+    // anywhere else fall back to the public CoinGecko API directly.
+    // ?proxy=1 forces the proxy (e.g. on a custom domain).
+    const cgKey = cgKeyInput.value.trim();
+    const cgProxy = !cgKey && (/\.vercel\.app$/.test(location.hostname) || params.get('proxy') === '1')
+      ? '/api/coingecko'
+      : '';
     currentReport = await analyzeToken(q, {
-      coingeckoApiKey: cgKeyInput.value.trim(),
+      coingeckoApiKey: cgKey,
+      coingeckoProxyBase: cgProxy,
       geminiApiKey: gemKeyInput.value.trim(),
       solanaRpcUrl: rpcUrlInput.value.trim(),
     });
